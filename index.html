@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<base target="_top">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Villaro — Operating System</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#F8F5EF;--bg2:#F1EDE4;
+  --ink:#1A1814;--ink-dim:rgba(26,24,20,0.55);--ink-faint:rgba(26,24,20,0.12);--ink-faint2:rgba(26,24,20,0.05);
+  --charcoal:#2A2620;--mid:#6B6557;--rule:rgba(26,24,20,0.14);
+  --accent:#8B6F47;
+  --serif:'Didot','Bodoni MT','Playfair Display',Georgia,'Times New Roman',serif;--sans:-apple-system,BlinkMacSystemFont,'Segoe UI','Helvetica Neue',Arial,sans-serif;
+}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--charcoal);font-family:var(--sans);font-weight:300;min-height:100vh;overflow-x:hidden}
+::-webkit-scrollbar{width:2px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--ink-dim)}
+
+/* HERO */
+.hero{min-height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:4rem 2rem;position:relative;text-align:center}
+.hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 80% 60% at 50% 40%,rgba(139,111,71,0.05) 0%,transparent 70%);pointer-events:none}
+.hero-logo{max-width:min(420px,70vw);width:auto;height:auto;max-height:160px;margin-bottom:3.5rem;opacity:0;transform:translateY(12px);animation:fadeUp 1.2s cubic-bezier(0.22,1,0.36,1) 0.2s forwards;object-fit:contain;filter:none}
+.hero-rule{width:1px;height:48px;background:linear-gradient(to bottom,transparent,var(--ink-dim),transparent);margin:0 auto 3rem;opacity:0;animation:fadeIn 1s ease 0.8s forwards}
+.hero-tagline{font-family:var(--serif);font-size:clamp(1rem,2.4vw,1.4rem);font-weight:300;font-style:italic;letter-spacing:0.12em;color:var(--ink-dim);margin-bottom:4rem;opacity:0;animation:fadeUp 1s ease 1s forwards}
+.hero-stats{display:flex;flex-wrap:wrap;justify-content:center;gap:0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:2.4rem 0;width:min(920px,92vw);opacity:0;animation:fadeUp 1s ease 1.3s forwards}
+.stat{padding:0 2.4rem;text-align:center;border-right:1px solid var(--rule);min-width:140px}
+.stat:last-child{border-right:none}
+.stat-number{font-family:var(--serif);font-size:clamp(1.8rem,3.5vw,2.6rem);font-weight:300;color:var(--ink);letter-spacing:-0.01em;line-height:1;margin-bottom:0.5rem;display:block}
+.stat-label{font-size:0.58rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--mid);line-height:1.6}
+.hero-scroll{position:absolute;bottom:2.5rem;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:0.6rem;opacity:0;animation:fadeIn 1s ease 2s forwards}
+.hero-scroll span{font-size:0.52rem;letter-spacing:0.25em;text-transform:uppercase;color:var(--mid)}
+.scroll-line{width:1px;height:36px;background:linear-gradient(to bottom,var(--ink-dim),transparent);animation:scrollPulse 2s ease-in-out infinite}
+
+/* CONTEXT */
+.context{padding:7rem 2rem 3rem;text-align:center;max-width:720px;margin:0 auto}
+.context-text{font-family:var(--serif);font-size:clamp(1.25rem,2.6vw,1.8rem);font-weight:300;line-height:1.7;color:var(--ink);letter-spacing:0.02em}
+.context-text em{color:var(--mid);font-style:italic}
+
+/* 5D JOURNEY */
+.journey{padding:4rem 2rem 6rem;max-width:1000px;margin:0 auto}
+.journey-label{font-size:0.52rem;letter-spacing:0.25em;text-transform:uppercase;color:var(--mid);text-align:center;margin-bottom:3rem}
+.journey-steps{display:flex;align-items:flex-start;justify-content:center;gap:0;position:relative}
+.journey-steps::before{content:'';position:absolute;top:18px;left:10%;right:10%;height:1px;background:linear-gradient(to right,transparent,var(--rule),var(--rule),transparent);pointer-events:none}
+.journey-step{flex:1;text-align:center;padding:0 0.5rem;position:relative;max-width:180px}
+.journey-dot{width:9px;height:9px;border-radius:50%;border:1px solid var(--ink-dim);background:var(--bg);margin:0 auto 1.2rem;position:relative;z-index:1}
+.journey-step.active .journey-dot{background:var(--accent);border-color:var(--accent)}
+.journey-num{font-family:var(--serif);font-size:1.4rem;color:var(--ink-dim);font-weight:300;display:block;margin-bottom:0.45rem}
+.journey-title{font-size:0.75rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--ink);display:block;margin-bottom:0.55rem;font-weight:500}
+.journey-desc{font-size:0.72rem;color:var(--charcoal);line-height:1.6;letter-spacing:0.02em;opacity:0.78}
+
+/* NAV */
+.dept-nav{position:sticky;top:0;z-index:100;background:rgba(248,245,239,0.95);backdrop-filter:blur(16px);border-bottom:1px solid var(--rule);padding:0 2rem;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.dept-nav-inner{display:flex;gap:0;max-width:1100px;margin:0 auto;min-width:max-content}
+.dept-nav-btn{background:none;border:none;color:var(--mid);font-family:var(--sans);font-size:0.58rem;font-weight:400;letter-spacing:0.2em;text-transform:uppercase;padding:1.2rem 1.4rem;cursor:pointer;transition:color 0.3s;white-space:nowrap;position:relative}
+.dept-nav-btn::after{content:'';position:absolute;bottom:0;left:1.4rem;right:1.4rem;height:1px;background:var(--ink);transform:scaleX(0);transition:transform 0.3s}
+.dept-nav-btn:hover{color:var(--ink)}
+.dept-nav-btn:hover::after{transform:scaleX(1)}
+
+/* DEPARTMENTS */
+.departments{max-width:1100px;margin:0 auto;padding:3rem 2rem 8rem}
+.dept-block{border-top:1px solid var(--rule)}
+.dept-block:last-child{border-bottom:1px solid var(--rule)}
+
+.dept-header{display:flex;align-items:center;justify-content:space-between;padding:2rem 0;cursor:pointer;gap:1.5rem;user-select:none}
+.dept-header:hover .dept-name{color:var(--ink)}
+.dept-header:hover .dept-toggle{color:var(--ink)}
+.dept-left{display:flex;align-items:center;gap:1.6rem;flex:1}
+.dept-icon{width:34px;height:34px;flex-shrink:0;opacity:0.55;transition:opacity 0.3s;color:var(--charcoal)}
+.dept-header:hover .dept-icon{opacity:0.9}
+.dept-block.open .dept-icon{opacity:0.95}
+
+.dept-meta{flex:1}
+.dept-name{font-family:var(--serif);font-size:clamp(1.4rem,2.8vw,2.1rem);font-weight:400;letter-spacing:0.06em;color:var(--ink-dim);transition:color 0.3s;display:block}
+.dept-block.open .dept-name{color:var(--ink)}
+.dept-subline{font-size:0.56rem;letter-spacing:0.18em;text-transform:uppercase;color:var(--mid);margin-top:0.22rem;font-style:italic;font-family:var(--serif)}
+
+.dept-right{display:flex;align-items:center;gap:1.5rem;flex-shrink:0}
+.dept-count{font-size:0.52rem;letter-spacing:0.18em;text-transform:uppercase;color:var(--mid)}
+.dept-toggle{font-family:var(--serif);font-size:1.8rem;font-weight:300;color:var(--mid);transition:color 0.3s,transform 0.4s;line-height:1}
+.dept-block.open .dept-toggle{transform:rotate(45deg);color:var(--ink)}
+
+/* DEPT BODY */
+.dept-body{max-height:0;overflow:hidden;transition:max-height 0.65s cubic-bezier(0.4,0,0.2,1)}
+.dept-block.open .dept-body{max-height:4000px}
+
+.dept-promise{font-size:0.7rem;letter-spacing:0.04em;color:var(--mid);font-style:italic;font-family:var(--serif);padding:0.8rem 0 1.5rem;border-bottom:1px solid var(--ink-faint2);margin-bottom:0.4rem;line-height:1.7}
+
+/* PROCESS ROWS */
+.processes-list{padding-bottom:2.5rem}
+.process-row{display:flex;align-items:center;justify-content:space-between;padding:0.95rem 0;border-top:1px solid var(--ink-faint2);gap:1.5rem;transition:all 0.2s;border-radius:2px}
+.process-row:first-child{border-top:none}
+.process-row:hover{background:var(--ink-faint2);margin:0 -1rem;padding-left:1rem;padding-right:1rem}
+.process-info{flex:1;min-width:0;display:flex;align-items:center;gap:1rem}
+.status-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;margin-top:1px}
+.status-live{background:#5C8A4A}
+.status-building{background:#C9A95C}
+.status-planned{background:transparent;border:1px solid var(--ink-dim)}
+.process-name{font-size:0.85rem;font-weight:400;letter-spacing:0.02em;color:var(--ink);margin-bottom:0.18rem}
+.process-label{font-size:0.6rem;letter-spacing:0.08em;text-transform:uppercase;color:var(--mid);font-style:italic;font-family:var(--serif)}
+.process-pc{font-size:0.52rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--mid);opacity:0.7;white-space:nowrap;display:none}
+@media(min-width:640px){.process-pc{display:block}}
+.process-badges{display:flex;flex-wrap:wrap;gap:0.35rem;justify-content:flex-end;flex-shrink:0}
+.badge{display:inline-flex;align-items:center;gap:0.28rem;font-size:0.52rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--charcoal);border:1px solid var(--rule);padding:0.32rem 0.7rem;text-decoration:none;transition:all 0.25s;white-space:nowrap;font-family:var(--sans);cursor:pointer;background:rgba(255,255,255,0.4);font-weight:500}
+.badge:hover{color:var(--bg);background:var(--ink);border-color:var(--ink)}
+.badge svg{width:7px;height:7px;flex-shrink:0;opacity:0.7}
+.badge.badge-youtube svg{width:9px;height:9px;opacity:1}
+.badge[style*="cursor:default"]{color:var(--mid);background:transparent}
+
+/* STATUS LEGEND */
+.status-legend{display:flex;align-items:center;gap:2rem;padding:1.5rem 0 2rem;justify-content:flex-end}
+.legend-item{display:flex;align-items:center;gap:0.5rem;font-size:0.52rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--mid)}
+.legend-dot{width:6px;height:6px;border-radius:50%}
+
+/* COMMITMENTS */
+.commitments{border-top:1px solid var(--rule);padding:5rem 2rem;background:var(--bg2)}
+.commitments-inner{max-width:1000px;margin:0 auto}
+.commitments-label{font-size:0.52rem;letter-spacing:0.25em;text-transform:uppercase;color:var(--mid);margin-bottom:3rem;text-align:center}
+.commitments-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:0}
+.commitment-item{padding:2rem;border-right:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.commitment-item:nth-child(3n){border-right:none}
+@media(max-width:700px){.commitment-item{border-right:none}}
+.commitment-num{font-family:var(--serif);font-size:1.6rem;color:var(--accent);opacity:0.5;display:block;margin-bottom:0.8rem}
+.commitment-title{font-size:0.78rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--ink);margin-bottom:0.6rem;display:block;font-weight:500}
+.commitment-desc{font-size:0.75rem;color:var(--mid);line-height:1.75;letter-spacing:0.02em}
+
+/* FOOTER */
+footer{border-top:1px solid var(--rule);padding:4rem 2rem;text-align:center;background:var(--bg)}
+.footer-logo{max-width:180px;width:auto;height:auto;max-height:60px;margin-bottom:2rem;opacity:0.75;object-fit:contain}
+.footer-details{font-size:0.55rem;letter-spacing:0.22em;text-transform:uppercase;color:var(--mid);line-height:2.4}
+.footer-details a{color:var(--charcoal);text-decoration:none;transition:color 0.3s;border-bottom:1px solid var(--rule);padding-bottom:2px}
+.footer-details a:hover{color:var(--accent);border-color:var(--accent)}
+
+/* VIDEO MODAL */
+.video-modal{position:fixed;inset:0;background:rgba(26,24,20,0.85);z-index:1000;display:none;align-items:center;justify-content:center;padding:2rem;backdrop-filter:blur(8px)}
+.video-modal.active{display:flex}
+.video-modal-content{position:relative;width:min(960px,100%);aspect-ratio:16/9;background:#000;border:1px solid var(--ink-dim)}
+.video-modal-content iframe{width:100%;height:100%;border:0}
+.video-modal-close{position:absolute;top:-3rem;right:0;background:var(--bg);border:1px solid var(--ink-dim);color:var(--ink);font-family:var(--serif);font-size:1.2rem;width:38px;height:38px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.25s;line-height:1}
+.video-modal-close:hover{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+/* ANIMATIONS */
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes scrollPulse{0%,100%{opacity:0.3}50%{opacity:0.9}}
+
+/* RESPONSIVE */
+@media(max-width:600px){
+  .stat{padding:1rem 1.2rem;min-width:120px}
+  .dept-header{padding:1.6rem 0}
+  .dept-left{gap:1rem}
+  .process-badges{gap:0.25rem}
+  .badge{padding:0.24rem 0.5rem;font-size:0.48rem}
+  .journey-steps::before{display:none}
+  .journey-steps{flex-wrap:wrap;gap:1.5rem}
+  .journey-step{min-width:45%;max-width:48%}
+  .hero-logo{max-height:120px}
+}
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<section class="hero" id="top">
+  <img class="hero-logo" src="https://drive.google.com/thumbnail?id=1IpRF7I5pudBJAASXnIE-HAEUqnAgnO1h&sz=w800" alt="Villaro" onerror="this.onerror=null;this.src='https://drive.google.com/uc?export=view&id=1IpRF7I5pudBJAASXnIE-HAEUqnAgnO1h';">
+  <div class="hero-rule"></div>
+  <p class="hero-tagline">Where your space finds its soul</p>
+  <div class="hero-stats">
+    <div class="stat">
+      <span class="stat-number">44</span>
+      <span class="stat-label">Processes<br>Systemised</span>
+    </div>
+    <div class="stat">
+      <span class="stat-number">7</span>
+      <span class="stat-label">Departments<br>Structured</span>
+    </div>
+    <div class="stat">
+      <span class="stat-number">6&ndash;10</span>
+      <span class="stat-label">Week Delivery<br>Promise</span>
+    </div>
+    <div class="stat">
+      <span class="stat-number" style="font-size:clamp(0.9rem,2vw,1.35rem);padding-top:0.35rem;letter-spacing:0.02em">Crafted for You.</span>
+      <span class="stat-label">Never Off<br>the Shelf</span>
+    </div>
+  </div>
+  <div class="hero-scroll">
+    <div class="scroll-line"></div>
+    <span>Explore</span>
+  </div>
+</section>
+
+<!-- CONTEXT -->
+<section class="context">
+  <p class="context-text">
+    Every project we deliver runs on a complete operating system.<br>
+    <em>Here is ours.</em>
+  </p>
+</section>
+
+<!-- 5D JOURNEY -->
+<section class="journey">
+  <div class="journey-label">Your Project Journey</div>
+  <div class="journey-steps">
+    <div class="journey-step active">
+      <div class="journey-dot"></div>
+      <span class="journey-num">01</span>
+      <span class="journey-title">Discover</span>
+      <span class="journey-desc">Deep listening. Your space, your story, your way of living.</span>
+    </div>
+    <div class="journey-step">
+      <div class="journey-dot"></div>
+      <span class="journey-num">02</span>
+      <span class="journey-title">Design</span>
+      <span class="journey-desc">Concept developed by an architect. Proportion, emotion, purpose.</span>
+    </div>
+    <div class="journey-step">
+      <div class="journey-dot"></div>
+      <span class="journey-num">03</span>
+      <span class="journey-title">Detail</span>
+      <span class="journey-desc">Every material named. Every dimension locked. Nothing assumed.</span>
+    </div>
+    <div class="journey-step">
+      <div class="journey-dot"></div>
+      <span class="journey-num">04</span>
+      <span class="journey-title">Develop</span>
+      <span class="journey-desc">Built under full QC. Two-stage sign-off before anything leaves.</span>
+    </div>
+    <div class="journey-step">
+      <div class="journey-dot"></div>
+      <span class="journey-num">05</span>
+      <span class="journey-title">Deliver</span>
+      <span class="journey-desc">Our own team installs &mdash; wherever you are in India. Personally.</span>
+    </div>
+  </div>
+</section>
+
+<!-- STICKY NAV -->
+<nav class="dept-nav" aria-label="Departments">
+  <div class="dept-nav-inner">
+    <button class="dept-nav-btn" data-dept="accounts">Accounts</button>
+    <button class="dept-nav-btn" data-dept="hr">Human Resources</button>
+    <button class="dept-nav-btn" data-dept="operations">Operations</button>
+    <button class="dept-nav-btn" data-dept="designing">Designing</button>
+    <button class="dept-nav-btn" data-dept="purchase">Purchase</button>
+    <button class="dept-nav-btn" data-dept="production">Production</button>
+    <button class="dept-nav-btn" data-dept="maintenance">Maintenance</button>
+    <button class="dept-nav-btn" data-dept="training">Training</button>
+  </div>
+</nav>
+
+<!-- DEPARTMENTS -->
+<main class="departments">
+
+  <div class="status-legend">
+    <div class="legend-item"><div class="legend-dot status-live"></div>Live</div>
+    <div class="legend-item"><div class="legend-dot status-building"></div>Building</div>
+    <div class="legend-item"><div class="legend-dot status-planned"></div>Planned</div>
+  </div>
+
+  <!-- ACCOUNTS -->
+  <div class="dept-block" id="accounts">
+    <div class="dept-header" data-action="toggle">
+      <div class="dept-left">
+        <svg class="dept-icon" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1"><rect x="6" y="8" width="24" height="20" rx="1"/><line x1="6" y1="13" x2="30" y2="13"/><line x1="11" y1="18" x2="16" y2="18"/><line x1="11" y1="22" x2="20" y2="22"/><line x1="23" y1="18" x2="27" y2="18"/><line x1="23" y1="22" x2="27" y2="22"/></svg>
+        <div class="dept-meta">
+          <span class="dept-name">Accounts</span>
+          <div class="dept-subline">Financial integrity at every stage</div>
+        </div>
+      </div>
+      <div class="dept-right">
+        <span class="dept-count">4 Processes</span>
+        <div class="dept-toggle">+</div>
+      </div>
+    </div>
+    <div class="dept-body">
+      <div class="dept-promise">Every rupee tracked. Vendor payments on schedule. Client collections milestone-linked. No financial surprises &mdash; for us or for you.</div>
+      <div class="processes-list">
+        <div class="process-row">
+          <div class="process-info"><div class="status-dot status-live"></div><div><div class="process-name">Petty Cash</div><div class="process-label">Day-to-day expense recording &amp; approval</div></div></div>
+          <div class="process-pc">Founder</div>
+          <div class="process-badges">
+            <a href="https://docs.google.com/spreadsheets/d/1V0j1h_L-Nk6sbMbZm3ewB-BiqqGXC3pBwCRpQF-qZwU/edit?gid=1779568489#gid=1779568489" class="badge" target="_blank" rel="noopener"><svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" stroke="currentColor" fill="none" stroke-width="1.2"/><line x1="5" y1="3" x2="5" y2="5.5" stroke="currentColor" stroke-width="1.2"/><circle cx="5" cy="7" r="0.5" fill="currentColor"/></svg>Dashboard</a>
+          </div>
+        </div>
+        <div class="process-row">
+          <div class="process-info"><div class="status-dot status-live"></div><div><div class="process-name">Reimbursement</div><div class="process-label">Staff expense claims &amp; reimbursement tracking</div></div></div>
+          <div class="process-pc">Operations Lead</div>
+          <div class="process-badges">
+            <a href="https://docs.google.com/spreadsheets/d/1tVxE64VuSFsUs9JZM4Y1sHAupR11nnkNiOfe532a3lg/edit?gid=82289026#gid=82289026" class="badge" target="_blank" rel="noopener"><svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" stroke="currentColor" fill="none" stroke-width="1.2"/><line x1="5" y1="3" x2="5" y2="5.5" stroke="currentColor" stroke-width="1.2"/><circle cx="5" cy="7" r="0.5" fill="currentColor"/></svg>Dashboard</a>
+          </div>
+        </div>
+        <div class="process-row">
+          <div class="process-info"><div class="status-dot status-live"></div><div><div class="process-name">Vendor Payments</div><div class="process-label">Payment scheduling, release tracking &amp; vendor ledger</div></div></div>
+          <div class="process-pc">Founder</div>
+          <div class="process-badges">
+            <a href="https://docs.google.com/spreadsheets/d/1hW2IFEg8tfSpTUw9KgkEfPjGyIBUmhFO25BsadBkZT0/edit?gid=663292535#gid=663292535" class="badge" target="_blank" rel="noopener"><svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" stroke="currentColor" fill="none" stroke-width="1.2"/><line x1="5" y1="3" x2="5" y2="5.5" stroke="currentColor" stroke-width="1.2"/><circle cx="5" cy="7" r="0.5" fill="currentColor"/></svg>Dashboard</a>
+          </div>
+        </div>
+        <div class="process-row">
+          <div class="process-info"><div class="status-dot status-live"></div><div><div class="process-name">Client Payments</div><div class="process-label">Milestone billing, collection tracking &amp; receivables</div></div></div>
+          <div class="process-pc">Founder</div>
+          <div class="process-badges">
+            <a href="https://docs.google.com/spreadsheets/d/1aFxr8f5qJInoNzMbn539wqLWVyu8zchZY6qP-lxM_gk/edit?gid=663292535#gid=663292535" class="badge" target="_blank" rel="noopener"><svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" stroke="currentColor" fill="none" stroke-width="1.2"/><line x1="5" y1="3" x2="5" y2="5.5" stroke="currentColor" stroke-width="1.2"/><circle cx="5" cy="7" r="0.5" fill="currentColor"/></svg>Dashboard</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HR -->
+  <div class="dept-block" id="hr">
+    <div class="dept-header" data-action="toggle">
+      <div class="dept-left">
+        <svg class="dept-icon" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1"><circle cx="18" cy="12" r="5"/><path d="M8 28c0-5.523 4.477-10 10-10s10 4.477 10 10"/><circle cx="28" cy="14" r="3.5"/><path d="M31.5 24c0-3.038-1.567-5-3.5-5"/></svg>
+        <div class="dept-meta">
+          <span class="dept-name">Human Resources</span>
+          <div class="dept-subline">The right people, held to the right standard</div>
+        </div>
+      </div>
+      <div class="dept-right">
+        <span class="dept-count">3 Processes</span>
+        <div class="dept-toggle">+</div>
+      </div>
+    </div>
+    <div class="dept-body">
+      <div class="dept-promise">Hiring is not ad-hoc. Every role has a defined process. Every team member is tracked, reviewed, and held accountable through documented systems &mdash; not memory.</div>
+      <div class="processes-list">
+        <div class="process-row">
+          <div class="process-info"><div class="status-dot status-live"></div><div><div class="process-name">Hiring</div><div class="process-label">End-to-end recruitment pipeline from sourcing to onboarding</div></div></div>
+          <div class="process-pc">Operations Lead</div>
+          <div class="process-badges">
+            <a href="https://docs.google.com/spreadsheets/d/1Hcm3EJmH8JHnbMlZARHK9psJiKDCp4IXAO2AmzXBeAY/edit?gid=663292535#gid=663292535" class="badge" target="_blank" rel="noopener"><svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" stroke="currentColor" fill="none" stroke-width="1.2"/><line x1="5" y1="3" x2="5" y2="5.5" stroke="currentColor" stroke-width="1.2"/><circle cx="5" cy="7" r="0.5" fill="currentColor"/></svg>Dashboard</a>
+          </div>
+        </div>
+        <div class="process-row">
+          <div class="process-info"><div class="status-dot status-live"></div><div><div class="process-name">Leave &amp; Overtime</div><div class="process-label">Leave applications, weekly off management &amp; overtime approval</div></div></div>
+          <div class="process-pc">Founder</div>
+          <div class="process-badges">
+            <span class="badge" style="opacity:0.55;cursor:default"><svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" stroke="currentColor" fill="none" stroke-width="1.2"/><line x1="5" y1="3" x2="5" y2="5.5" stroke="currentColor" stroke-width="1.2"/><circle cx="5" cy="7" r="0.5" fill="currentColor"/></svg>Pending</span>
+          </div>
+        </div>
+        <div class="process-row">
+          <div class="process-info"><div class="status-dot status-live"></div><div><div class="process-name">Attendance</div><div class="process-label">Daily attendance logging &amp; monthly summary tracking</div></div></div>
+          <div class="process-pc">Operations Lead</div>
+          <div class="process-badges">
+            <span class="badge" style="opacity:0.55;cursor:default"><svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" stroke="currentColor" fill="none" stroke-width="1.2"/><line x1="5" y1="3" x2="5" y2="5.5" stroke="currentColor" stroke-width="1.2"/><circle cx="5" cy="7" r="0.5" fill="currentColor"/></svg>Pending</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OPERATIONS -->
+  <div class="dept-block" id="operations">
+    <div class="dept-header" data-action="toggle">
+      <div class="dept-left">
+        <svg class="dept-icon" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1"><circle cx="18" cy="18" r="4"/><path d="M18 6v4M18 26v4M6 18h4M26 18h4"/><path d="M9.5 9.5l2.8 2.8M23.7 23.7l2.8 2.8M9.5 26.5l2.8-2.8M23.7 12.3l2.8-2.8"/></svg>
+        <div class="dept-meta">
+          <span class="dept-name">Operations</span>
+          <div class="dept-subline">Where projects are tracked and nothing is left to chance</div>
+        </div>
+      </div>
+      <div class="dept-right">
+        <span class="dept-count">13 Processes</span>
+        <div class="dept-toggle">+</div>
+      </div>
+    </div>
+    <div class="dept-body">
+      <div class="dept-promise">Your order is tracked end-to-end &mdash; from the first enquiry to delivery day. Every delegation has a deadline. Every follow-up has a system. No project falls through.</div>
+      <div class="processes-list">
+        <div class="process-row">
+          <div class="process-info"><div class="status-dot status-live"></div><div><div class="process-name">Order to Delivery</div><div class="process-label">Complete project lifecycle from confirmed order to client handover</div></div></div>
+          <div class="process-pc">Founder</div>
+          <div class="process-badges">
+            <a href="https://docs.google.com/spreadsheets/d/1MmfQRW_1m02rY1u2EH45NIWrkSWgCAAfXRH9j1MmkNY/edit?gid=663292535#gid=663292535" class="badge" target="_blank" rel="noopener"><svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" stroke="currentColor" fill="none" stroke-width="1.2"/><line x1="5" y1="3" x2="5" y2="5.5" stroke="currentColor" stroke-width="1.2"/><circle cx="5" cy="7" r="0.5" fill="currentColor"/></svg>Dashboard</a>
+          </div>
+        </div>
+        <div class="process-row">
+          <div class="process-info"><div class="status-dot status-live"></div><div><div class="process-name">Enquiry Management</div><div class="process-label">Capturing, qualifying &amp; routing every inbound lead</div></div></div>
+          <div class="process-pc">Founder</div>
+          <div class="process-badges">
+            <a href="https://docs.google.com/spreadsheets/d/10dwDjqvrQqBUHvBJxXdPkuqp_H04I5aCDq6AmOECpyQ/edit?gid=1923428534#gid=1923428534" class="badge" target="_blank" rel="noopener"><svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" stroke="currentColor" fill="none" stroke-width="1.2"/><line x1="5" y1="3" x2="5" y2="5.5" stroke="currentColor" stroke-width="1.2"/><circle cx="5" cy="7" r="0.5" fill="currentColor"/></svg>Dashboard</a>
+          </div>
+        </div>
+        <div class="process-row">
+          <div class="process-info"><div class="status-dot status-building"></div><div><div class="process-name">Lead Management</div><div class="process-label">Nurturing, follow-up &amp; conversion tracking for every prospect</div></div></div>
+          <div class="process-pc">Founder</div>
+          <div class="process-badges">
+            <span class="badge" style="opacity:0.55;cursor:default"><svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" stroke="currentColor" fill="none" stroke-width="1.2"/><line x1="5" y1="3" x2="5" y2="5.5" stroke="currentColor" stroke-width="1.2"/><circle cx="5" cy="7" r="0.5" fill="currentColor"/></svg>Building</span>
+          </div>
+        </div>
+        <div class="process-row">
+          <div class="process-info"><div class="status-dot status-live"></div><div><div class="process-name">Quote to Client</div><div class="process-label">Proposal preparation, revision tracking &amp; client sign-off</div></div></div>
+          <div class="process-pc">Founder</div>
+          <div class="process-badges">
+            <a href="https://docs.google.com/document/d/1na3L-f2c5XJh5FXSfSt6nchRWsdFJjVAfFf1fs1VnKk/edit?tab=t.0#heading=h.q3kn67r6umqh" class="badge" target="_blank" rel="noopener"><svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" stroke="currentColor" fill="none" stroke-width="1.2"/><line x1="5" y1="3" x2="5" y2="5.5" stroke="currentColor" stroke-width="1.2"/><circle cx="5" cy="7" r="0.5" fill="currentColor"/></svg>Dashboard</a>
+          </div>
+        </div>
+        <div class="process-row">
+          <div class="process-info"><div class="status-dot status-live"></div><div><div class="process-name">Quote from Vendor</div><div class="process-label">Sourcing vendor quotes, comparison &amp; approval workflow</div></div></div>
+          <div class="process-pc">Founder</div>
+          <div class="process-badges">
+            <a href="https://docs.google.com/document/d/1wrT6JSM555DPdZMV6vKi6_EbeBNcIdpb-mcQxmwWt_Y/edit?tab=t.0#heading=h.uul1yg50jese" class="badge" target="_blank" rel="noopener"><svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" stroke="currentColor" fill="none" stroke-width="1.2"/><line x1="5" y1="3" x2="5" y2="5.5" stroke="currentColor" stroke-width="1.2"/><circle cx="5" cy="7" r="0.5" fill="currentColor"/></svg>Dashboard</a>
+          </div>
+        </div>
+        <div class="process-row">
+          <div class="process-info"><div class="status-dot status-live"></div><div><div class="process-name">Furniture Drawings Review</div><div class="process-label">Technical drawing preparation, revision &amp; client approval</div></div></div>
+          <div class="process-pc">Founder</div>
+          <div class="process-badges">
+            <a href="https://docs.google.com/document/d/1bC08gwWpWTUgs4lBL1OindxVj5ld_DtD1EdILFBJA74/edit?tab=t.0" class="badge" target="_blank" rel="noopener"><svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" stroke="currentColor" fill="none" stroke-width="1.2"/><line x1="5" y1="3" x2="5" y2="5.5" stroke="currentColor" stroke-width="1.2"/><circle cx="5" cy="7" r="0.5" fill="currentColor"/></svg>Dashboard</a>
+          </div>
+        </div>
+        <div class="process-row">
+          <div class="process-info"><div class="status-dot status-live"></div><div><div class="process-name">Vendor Alignment</div><div class="process-label">Coordinating vendor expectations, timelines &amp; quality standards</div></div></div>
+          <div class="process-pc">Founder</div>
+          <div class="process-badges">
+            <a href="https://docs.google.com/spreadsheets/d/1K2-U84DIDMPOFS7dY-q_JTkur3Oilp5NwznvylDzAW0/edit?gid=663292535#gid=663292535" class="badge" target="_blank" rel="noopener"><svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" stroke="currentColor" fill="none" stroke-width="1.2"/><line x1="5" y1="3" x2="5" y2="5.5" stroke="currentColor" stroke-width="1.2"/><circle cx="5" cy="7" r="0.5" fill="currentColor"/></svg>Dashboard</a>
+          </div>
+        </div>
+        <div class="process-row">
+          <div class="process-info"><div class="status-dot status-live"></div><div><div class="process-name">SCT &mdash; System Creation Team</div><div class="process-label">Weekly systems review, progress tracking &amp; autopilot milestones</div></div></div>
+          <div class="process-pc">Founder</div>
+          <div class="process-badges">
+            <a href="https://docs.google.com/spreadsheets/d/1jJ_xHLjj084BGt2LX0ESUmTEKJelln39A4ru1dAOuZk/edit?gid=663292535#gid=663292535" class="badge" target="_blank" rel="noopener"><svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" stroke="currentColor" fill="none" stroke-width="1.2"/><line x1="5" y1="3" x2="5" y2="5.5" stroke="currentColor" stroke-width="1.2"/><circle cx="5" cy="7" r="0.5" fill="currentColor"/></svg>Dashboard</a>
+          </div>
+        </div>
+        <div class="process-row">
+          <div class="process-info"><div class="status-dot status-live"></div><div><div class="process-name">Delegation</div><div class="process-label">Task assignment, accountability tracking &amp; completion verification</div></div></div>
+          <div class="process-pc">Executive Assistant</div>
+          <div class="process-badges">
+            <a href="https://docs.google.com/spreadsheets/d/1Igy31vYs9wZzaeq4YCkR7vTlh8tu4dbaYvqYLNzcqlo/edit?gid=973678851#gid=973678851" class="badge" target="_blank" rel="noopener"><svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" stroke="currentColor" fill="none" stroke-width="1.2"/><line x1="5" y1="3" x2="5" y2="5.5" stroke="currentColor" stroke-width="1.2"/><circle cx="5" cy="7" r="0.5" fill="currentColor"/></svg>Dashboard</a>
+          </div>
+        </div>
+        <div class="process-row">
+          <div class="process-info"><div class="status-dot status-live"></div><div><div class="process-name">Reminder Checklist</div><div class="process-label">Time-sensitive reminders &amp; deadline management</div></div></div>
+          <div class="process-pc">Founder</div>
+          <div class="process-badges">
+            <a href="https://docs.google.com/spreadsheets/d/1WKED6hAWFVAffpBSmBDUCzPRr3clc_As5z_PCHZxjgc/edit?gid=541354850#gid=541354850" class="badge" target="_blank" rel="noopener"><svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" stroke="currentColor" fill="none" stroke-width="1.2"/><line x1="5" y1="3" x2="5" y2="5.5" stroke="currentColor" stroke-width="1.2"/><circle cx="5" cy="7" r="0.5" fill="currentColor"/></svg>Dashboard</a>
+          </div>
+        </div>
+        <div class="process-row">
+          <div class="process-info"><div class="status-dot status-live"></div><div><div class="process-name">Logistics</div><div class="process-label">Dispatch coordination, route planning &amp; delivery tracking</div></div></div>
+          <div class="process-pc">Founder</div>
+          <div class="process-badges">
+            <span class="badge" style="opacity:0.55;cursor:default"><svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" stroke="currentColor" fill="none" stroke-width="1.2"/><line x1="5" y1="3" x2="5" y2="5.5" stroke="currentColor" stroke-width="1.2"/><circle cx="5" cy="7" r="0.5" fill="currentColor"/></svg>Pending</span>
+          </div>
+        </div>
+        <div class="process-row">
+          <div class="process-info"><div class="status-dot status-live"></div><div><div class="process-name">Internal Issue Resolution</div><div class="process-label">Issue logging, escalation path &amp; resolution tracking</div></div></div>
+          <div class="process-pc">Founder</div>
+          <div class="process-badges">
+            <span class="badge" style="opacity:0.55;cursor:default"><svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" stroke="currentColor" fill="none" stroke-width="1.2"/><line x1="5" y1="3" x2="5" y2="5.5" stroke="currentColor" stroke-width="1.2"/><circle cx="5" cy="7" r="0.5" fill="currentColor"/></svg>Pending</span>
+          </div>
+        </div>
+        <div class="process-row">
+          <div class="process-info"><div class="status-dot status-live"></div><div><div class="process-name">MIS &mdash; Team Performance Dashboards</div><div class="process-label">Individual performance tracking across all team members</div></div></div>
+          <div class="process-pc">Founder</div>
+          <div class="process-badges">
+            <a href="https://docs.google.com/spreadsheets/d/1UkwyZ0m2WrPdTPJdy-UG4HQ_m3LKm-tq6EMfFDYh99g/edit?usp=sharing" class="badge" target="_blank" rel="noopener"><svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" stroke="currentColor" fill="none" stroke-width="1.2"/><line x1="5" y1="3" x2="5" y2="5.5" stroke="currentColor" stroke-width="1.2"/><circle cx="5" cy="7" r="0.5" fill="currentColor"/></svg>Dashboard</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DESIGNING -->
+  <div class="dept-block" id="designing">
+    <div class="dept-header" data-action="toggle">
+      <div class="dept-left">
+        <svg class="dept-icon" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1"><rect x="5" y="5" width="26" height="26" rx="1"/><line x1="5" y1="12" x2="31" y2="12"/><line x1="14" y1="12" x2="14" y2="31"/><line x1="5" y1="20" x2="14" y2="20"/><circle cx="23" cy="21.5" r="4"/></svg>
+        <div class="dept-meta">
+          <span class="dept-name">Designing</span>
+          <div class="dept-subline">Architecture-led, brief-locked, client-approved</div>
+        </div>
+      </div>
+      <div class="dept-right">
+        <span class="dept-count">4 Processes</span>
+        <div class="dept-toggle">+</div>
+      </div>
+    </div>
+    <div class="dept-body">
+      <div class="dept-promise">No piece goes into production without a locked design brief, approved drawings, and confirmed material selections &mdash; signed off by you. The architect's discipline protects your investment.</div>
+      <div class="processes-list">
+        <div class="process-row">
+          <div class="process-info"><div class="status-dot status-live"></div><div><div class="process-name">Client Onboarding</div><div class="process-label">Brief documentation, space understanding &amp; project scoping</div></div></div>
+          <div class="process-pc">Founder</div>
+          <div class="process-badges">
+            <a href="https://docs.google.com/spreadsheets/d/125jlfbBtp93xbSFC8pDvUYbuZv2ZZnTh_8gaNYn2eaU/edit?gid=663292535#gid=663292535" class="badge" target="_blank" rel="noopener"><svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" stroke="currentColor" fill="none" stroke-width="1.2"/><line x1="5" y1="3" x2="5" y2="5.5" stroke="currentColor" stroke-width="1.2"/><circle cx="5" cy="7" r="0.5" fill="currentColor"/></svg>Dashboard</a>
+          </div>
+        </div>
+        <div class="process-row">
+          <div class="process-info"><div class="status-dot status-live"></div><div><div class="process-name">Concept Presentation</div><div class="process-label">Design concept development, presentation &amp; client iteration</div></div></div>
+          <div class="process-pc">Founder</div>
+          <div class="process-badges">
+            <span class="badge" style="opacity:0.55;cursor:default"><svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" stroke="currentColor" fill="none" stroke-width="1.2"/><line x1="5" y1="3" x2="5" y2="5.5" stroke="currentColor" stroke-width="1.2"/><circle cx="5" cy="7" r="0.5" fill="currentColor"/></svg>Pending</span>
+          </div>
+        </div>
+        <div class="process-row">
+          <div class="process-info"><div class="status-dot status-live"></div><div><div class="process-name">Furniture Drawings</div><div class="process-label">Technical drawing creation, version control &amp; sign-off</div></div></div>
+          <div class="process-pc">Founder</div>
+          <div class="process-badges">
+            <a href="https://docs.google.com/spreadsheets/d/1qDYVHeongk1optC3uGdcpUglrkd5xZNlQZVLV8Z5i9c/edit?gid=663292535#gid=663292535" class="badge" target="_blank" rel="noopener"><svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" stroke="currentColor" fill="none" stroke-width="1.2"/><line x1="5" y1="3" x2="5" y2="5.5" stroke="currentColor" stroke-width="1.2"/><circle cx="5" cy="7" r="0.5" fill="currentColor"/></svg>Dashboard</a>
+          </div>
+        </div>
+        <div class="process-row">
+          <div class="process-info"><div class="status-dot status-live"></div><div><div class="process-name">Fabric &amp; Finishes Selection</div><div class="process-label">Material specification, sample coordination &amp; client approval</div></div></div>
+          <div class="process-pc">Founder</div>
+          <div class="process-badges">
+            <a href="https://docs.google.com/spreadsheets/d/1qDYVHeongk1optC3uGdcpUglrkd5xZNlQZVLV8Z5i9c/edit?gid=663292535#gid=663292535" class="badge" target="_blank" rel="noopener"><svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" stroke="currentColor" fill="none" stroke-width="1.2"/><line x1="5" y1="3" x2="5" y2="5.5" stroke="currentColor" stroke-width="1.2"/><circle cx="5" cy="7" r="0.5" fill="currentColor"/></svg>Dashboard</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PURCHASE -->
+  <div class="dept-block" id="purchase">
+    <div class="dept-header" data-action="toggle">
+      <div class="dept-left">
+        <svg class="dept-icon" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1"><path d="M6 8h3l4 14h14l3-10H13"/><circle cx="17" cy="27" r="1.5"/><circle cx="24" cy="27" r="1.5"/></svg>
+        <div class="dept-meta">
+          <span class="dept-name">Purchase</span>
+          <div class="dept-subline">100% branded materials. Every item named. No compromises.</div>
+        </div>
+      </div>
+      <div class="dept-right">
+        <span class="dept-count">2 Processes</span>
+        <div class="dept-toggle">+</div>
+      </div>
+    </div>
+    <div class="dept-body">
+      <div class="dept-promise">Nothing local, nothing unbranded. Every material in your piece is sourced by name &mdash; Blum hardware, branded ply, verified foam. Your itemised quote shows exactly what you are paying for.</div>
+      <div class="processes-list">
+        <div class="process-row">
+          <div class="process-info"><div class="status-dot status-live"></div><div><div class="process-name">Fabric Purchase</div><div class="process-label">Fabric sourcing, quality verification &amp; purchase order management</div></div></div>
+          <div class="process-pc">Purchase Lead</div>
+          <div class="process-badges">
+            <a href="https://docs.google.com/spreadsheets/d/1_5l0FC1Ay0RUKi1tCEdywmo0PHshOdYimzgkVyYX7p8/edit?gid=988412889#gid=988412889" class="badge" target="_blank" rel="noopener"><svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" stroke="currentColor" fill="none" stroke-width="1.2"/><line x1="5" y1="3" x2="5" y2="5.5" stroke="currentColor" stroke-width="1.2"/><circle cx="5" cy="7" r="0.5" fill="currentColor"/></svg>Dashboard</a>
+          </div>
+        </div>
+        <div class="process-row">
+          <div class="process-info"><div class="status-dot status-live"></div><div><div class="process-name">General Purchase</div><div class="process-label">Raw material procurement, vendor coordination &amp; goods receipt</div></div></div>
+          <div class="process-pc">Purchase Team</div>
+          <div class="process-badges">
+            <span class="badge" style="opacity:0.55;cursor:default"><svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" stroke="currentColor" fill="none" stroke-width="1.2"/><line x1="5" y1="3" x2="5" y2="5.5" stroke="currentColor" stroke-width="1.2"/><circle cx="5" cy="7" r="0.5" fill="currentColor"/></svg>Pending</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRODUCTION -->
+  <div class="dept-block" id="production">
+    <div class="dept-header" data-action="toggle">
+      <div class="dept-left">
+        <svg class="dept-icon" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1"><rect x="5" y="14" width="8" height="16" rx="0.5"/><rect x="14" y="8" width="8" height="22" rx="0.5"/><rect x="23" y="18" width="8" height="12" rx="0.5"/><line x1="5" y1="30" x2="31" y2="30"/></svg>
+        <div class="dept-meta">
+          <span class="dept-name">Production</span>
+          <div class="dept-subline">Two-stage QC. Nothing dispatched without sign-off.</div>
+        </div>
+      </div>
+      <div class="dept-right">
+        <span class="dept-count">6 Processes</span>
+        <div class="dept-toggle">+</div>
+      </div>
+    </div>
+    <div class="dept-body">
+      <div class="dept-promise">Every piece passes an internal quality review, then a client-facing walkthrough before it moves. Our team personally travels for installation &mdash; no local labour, no hand-offs.</div>
+      <div class="processes-list">
+        <div class="process-row">
+          <div class="process-info"><div class="status-dot status-live"></div><div><div class="process-name">Site Marking</div><div class="process-label">On-site measurement, marking verification &amp; approval</div></div></div>
+          <div class="process-pc">Production Lead</div>
+          <div class="process-badges">
+            <a href="https://docs.google.com/spreadsheets/d/1mRFJpnL6VzZwWnjpyFueAvUjJu2FT_9w9KElTZYFhX0/edit?gid=663292535#gid=663292535" class="badge" target="_blank" rel="noopener"><svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" stroke="currentColor" fill="none" stroke-width="1.2"/><line x1="5" y1="3" x2="5" y2="5.5" stroke="currentColor" stroke-width="1.2"/><circle cx="5" cy="7" r="0.5" fill="currentColor"/></svg>Dashboard</a>
+          </div>
+        </div>
+        <div class="process-row">
+          <div class="process-info"><div class="status-dot status-live"></div><div><div class="process-name">Production Alignment</div><div class="process-label">Workshop briefing, job allocation &amp; schedule management</div></div></div>
+          <div class="process-pc">Production Lead</div>
+          <div class="process-badges">
+            <a href="https://docs.google.com/spreadsheets/d/1K2-U84DIDMPOFS7dY-q_JTkur3Oilp5NwznvylDzAW0/edit?gid=663292535#gid=663292535" class="badge" target="_blank" rel="noopener"><svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" stroke="currentColor" fill="none" stroke-width="1.2"/><line x1="5" y1="3" x2="5" y2="5.5" stroke="currentColor" stroke-width="1.2"/><circle cx="5" cy="7" r="0.5" fill="currentColor"/></svg>Dashboard</a>
+          </div>
+        </div>
+        <div class="process-row">
+          <div class="process-info"><div class="status-dot status-live"></div><div><div class="process-name">Sampling</div><div class="process-label">Sample creation, client review &amp; production approval</div></div></div>
+          <div class="process-pc">Production Lead</div>
+          <div class="process-badges">
+            <a href="https://docs.google.com/spreadsheets/d/1mRFJpnL6VzZwWnjpyFueAvUjJu2FT_9w9KElTZYFhX0/edit?gid=663292535#gid=663292535" class="badge" target="_blank" rel="noopener"><svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" stroke="currentColor" fill="none" stroke-width="1.2"/><line x1="5" y1="3" x2="5" y2="5.5" stroke="currentColor" stroke-width="1.2"/><circle cx="5" cy="7" r="0.5" fill="currentColor"/></svg>Dashboard</a>
+          </div>
+        </div>
+        <div class="process-row">
+          <div class="process-info"><div class="status-dot status-live"></div><div><div class="process-name">Internal QC</div><div class="process-label">Pre-dispatch quality inspection, defect logging &amp; rectification</div></div></div>
+          <div class="process-pc">Founder</div>
+          <div class="process-badges">
+            <span class="badge" style="opacity:0.55;cursor:default"><svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" stroke="currentColor" fill="none" stroke-width="1.2"/><line x1="5" y1="3" x2="5" y2="5.5" stroke="currentColor" stroke-width="1.2"/><circle cx="5" cy="7" r="0.5" fill="currentColor"/></svg>Pending</span>
+          </div>
+        </div>
+        <div class="process-row">
+          <div class="process-info"><div class="status-dot status-live"></div><div><div class="process-name">Client QC</div><div class="process-label">Client-facing quality walkthrough, sign-off &amp; snag resolution</div></div></div>
+          <div class="process-pc">Founder</div>
+          <div class="process-badges">
+            <span class="badge" style="opacity:0.55;cursor:default"><svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" stroke="currentColor" fill="none" stroke-width="1.2"/><line x1="5" y1="3" x2="5" y2="5.5" stroke="currentColor" stroke-width="1.2"/><circle cx="5" cy="7" r="0.5" fill="currentColor"/></svg>Pending</span>
+          </div>
+        </div>
+        <div class="process-row">
+          <div class="process-info"><div class="status-dot status-live"></div><div><div class="process-name">Minutes of Meeting</div><div class="process-label">Production meeting documentation, action items &amp; follow-through</div></div></div>
+          <div class="process-pc">Production Lead</div>
+          <div class="process-badges">
+            <a href="https://docs.google.com/spreadsheets/d/1L60FHVvAGiOjmhodWAYmMAhRPu5gxp3dNBER2Zn8q7I/edit?gid=1988696772#gid=1988696772" class="badge" target="_blank" rel="noopener"><svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" stroke="currentColor" fill="none" stroke-width="1.2"/><line x1="5" y1="3" x2="5" y2="5.5" stroke="currentColor" stroke-width="1.2"/><circle cx="5" cy="7" r="0.5" fill="currentColor"/></svg>Dashboard</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAINTENANCE -->
+  <div class="dept-block" id="maintenance">
+    <div class="dept-header" data-action="toggle">
+      <div class="dept-left">
+        <svg class="dept-icon" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1"><path d="M14 6a8 8 0 1 0 8 8 6 6 0 0 1-6-6 8 8 0 0 0-2 0z"/><line x1="20" y1="20" x2="30" y2="30"/><line x1="18" y1="22" x2="28" y2="32"/><rect x="26" y="24" width="6" height="6" rx="1" transform="rotate(45 29 27)"/></svg>
+        <div class="dept-meta">
+          <span class="dept-name">Maintenance</span>
+          <div class="dept-subline">The standard our experience centre upholds &mdash; every single day</div>
+        </div>
+      </div>
+      <div class="dept-right">
+        <span class="dept-count">5 Processes</span>
+        <div class="dept-toggle">+</div>
+      </div>
+    </div>
+    <div class="dept-body">
+      <div class="dept-promise">The experience centre runs on the same discipline as production. Daily standards are documented, not assumed. What you see when you visit is what every client always sees.</div>
+      <div class="processes-list">
+        <div class="process-row">
+          <div class="process-info"><div class="status-dot status-live"></div><div><div class="process-name">Experience Centre &mdash; Opening Standards</div><div class="process-label">Start-of-day space readiness, presentation &amp; ambient standards</div></div></div>
+          <div class="process-pc">Executive Assistant</div>
+          <div class="process-badges">
+            <span class="badge" style="opacity:0.55;cursor:default"><svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" stroke="currentColor" fill="none" stroke-width="1.2"/><line x1="5" y1="3" x2="5" y2="5.5" stroke="currentColor" stroke-width="1.2"/><circle cx="5" cy="7" r="0.5" fill="currentColor"/></svg>Pending</span>
+          </div>
+        </div>
+        <div class="process-row">
+          <div class="process-info"><div class="status-dot status-live"></div><div><div class="process-name">Experience Centre &mdash; Daily Standards</div><div class="process-label">Ongoing upkeep, cleanliness &amp; presentation through the day</div></div></div>
+          <div class="process-pc">Executive Assistant</div>
+          <div class="process-badges">
+            <span class="badge" style="opacity:0.55;cursor:default"><svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" stroke="currentColor" fill="none" stroke-width="1.2"/><line x1="5" y1="3" x2="5" y2="5.5" stroke="currentColor" stroke-width="1.2"/><circle cx="5" cy="7" r="0.5" fill="currentColor"/></svg>Pending</span>
+          </div>
+        </div>
+        <div class="process-row">
+          <div class="process-info"><div class="status-dot status-live"></div><div><div class="process-name">Experience Centre &mdash; Closing Standards</div><div class="process-label">End-of-day closure, reset &amp; next-day preparation</div></div></div>
+          <div class="process-pc">Executive Assistant</div>
+          <div class="process-badges">
+            <span class="badge" style="opacity:0.55;cursor:default"><svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" stroke="currentColor" fill="none" stroke-width="1.2"/><line x1="5" y1="3" x2="5" y2="5.5" stroke="currentColor" stroke-width="1.2"/><circle cx="5" cy="7" r="0.5" fill="currentColor"/></svg>Pending</span>
+          </div>
+        </div>
+        <div class="process-row">
+          <div class="process-info"><div class="status-dot status-live"></div><div><div class="process-name">Hospitality &mdash; Daily Operations</div><div class="process-label">Client refreshment standards, pantry upkeep &amp; guest readiness</div></div></div>
+          <div class="process-pc">Executive Assistant</div>
+          <div class="process-badges">
+            <span class="badge" style="opacity:0.55;cursor:default"><svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" stroke="currentColor" fill="none" stroke-width="1.2"/><line x1="5" y1="3" x2="5" y2="5.5" stroke="currentColor" stroke-width="1.2"/><circle cx="5" cy="7" r="0.5" fill="currentColor"/></svg>Pending</span>
+          </div>
+        </div>
+        <div class="process-row">
+          <div class="process-info"><div class="status-dot status-live"></div><div><div class="process-name">Hospitality &mdash; Closing Standards</div><div class="process-label">End-of-day pantry closure, inventory check &amp; hygiene standards</div></div></div>
+          <div class="process-pc">Executive Assistant</div>
+          <div class="process-badges">
+            <span class="badge" style="opacity:0.55;cursor:default"><svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" stroke="currentColor" fill="none" stroke-width="1.2"/><line x1="5" y1="3" x2="5" y2="5.5" stroke="currentColor" stroke-width="1.2"/><circle cx="5" cy="7" r="0.5" fill="currentColor"/></svg>Pending</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TRAINING -->
+  <div class="dept-block" id="training">
+    <div class="dept-header" data-action="toggle">
+      <div class="dept-left">
+        <svg class="dept-icon" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1">
+          <rect x="4" y="8" width="28" height="20" rx="1"/>
+          <polygon points="15,14 15,22 23,18" stroke="none" fill="currentColor" opacity="0.5"/>
+          <line x1="4" y1="28" x2="32" y2="28"/>
+        </svg>
+        <div class="dept-meta">
+          <span class="dept-name">Training</span>
+          <div class="dept-subline">Every process documented. Every team member trained.</div>
+        </div>
+      </div>
+      <div class="dept-right">
+        <span class="dept-count">5 Processes</span>
+        <div class="dept-toggle">+</div>
+      </div>
+    </div>
+    <div class="dept-body">
+      <div class="dept-promise">No verbal instructions. No assumptions. Every operational task has a training video &mdash; watch once, execute perfectly.</div>
+      <div class="processes-list">
+
+        <div class="process-row">
+          <div class="process-info"><div class="status-dot status-live"></div><div><div class="process-name">Printer &mdash; Paper Jam Resolution</div><div class="process-label">Step-by-step guide to clearing a paper jam without damage</div></div></div>
+          <div class="process-pc">Executive Assistant</div>
+          <div class="process-badges">
+            <button class="badge badge-youtube" data-video="0dq8uRDg9PE"><svg viewBox="0 0 16 16" fill="none"><path d="M14.85 4.4a1.78 1.78 0 0 0-1.25-1.26C12.5 2.85 8 2.85 8 2.85s-4.5 0-5.6.3A1.78 1.78 0 0 0 1.15 4.4C.85 5.5.85 8 .85 8s0 2.5.3 3.6a1.78 1.78 0 0 0 1.25 1.26c1.1.29 5.6.29 5.6.29s4.5 0 5.6-.3a1.78 1.78 0 0 0 1.25-1.25c.3-1.1.3-3.6.3-3.6s0-2.5-.3-3.6z" fill="#FF0000"/><path d="M6.5 10.15 10.25 8 6.5 5.85v4.3z" fill="#fff"/></svg>Watch</button>
+          </div>
+        </div>
+
+        <div class="process-row">
+          <div class="process-info"><div class="status-dot status-live"></div><div><div class="process-name">Coffee Machine &mdash; Operation &amp; Cleaning</div><div class="process-label">Daily operation, maintenance and end-of-day cleaning protocol</div></div></div>
+          <div class="process-pc">Executive Assistant</div>
+          <div class="process-badges">
+            <button class="badge badge-youtube" data-video="ze0FhHDysD4"><svg viewBox="0 0 16 16" fill="none"><path d="M14.85 4.4a1.78 1.78 0 0 0-1.25-1.26C12.5 2.85 8 2.85 8 2.85s-4.5 0-5.6.3A1.78 1.78 0 0 0 1.15 4.4C.85 5.5.85 8 .85 8s0 2.5.3 3.6a1.78 1.78 0 0 0 1.25 1.26c1.1.29 5.6.29 5.6.29s4.5 0 5.6-.3a1.78 1.78 0 0 0 1.25-1.25c.3-1.1.3-3.6.3-3.6s0-2.5-.3-3.6z" fill="#FF0000"/><path d="M6.5 10.15 10.25 8 6.5 5.85v4.3z" fill="#fff"/></svg>Watch</button>
+          </div>
+        </div>
+
+        <div class="process-row">
+          <div class="process-info"><div class="status-dot status-live"></div><div><div class="process-name">Vacuum Cleaner &mdash; Usage &amp; Storage</div><div class="process-label">Correct usage, filter cleaning and storage procedure</div></div></div>
+          <div class="process-pc">Executive Assistant</div>
+          <div class="process-badges">
+            <button class="badge badge-youtube" data-video="G1DP0umW4DM"><svg viewBox="0 0 16 16" fill="none"><path d="M14.85 4.4a1.78 1.78 0 0 0-1.25-1.26C12.5 2.85 8 2.85 8 2.85s-4.5 0-5.6.3A1.78 1.78 0 0 0 1.15 4.4C.85 5.5.85 8 .85 8s0 2.5.3 3.6a1.78 1.78 0 0 0 1.25 1.26c1.1.29 5.6.29 5.6.29s4.5 0 5.6-.3a1.78 1.78 0 0 0 1.25-1.25c.3-1.1.3-3.6.3-3.6s0-2.5-.3-3.6z" fill="#FF0000"/><path d="M6.5 10.15 10.25 8 6.5 5.85v4.3z" fill="#fff"/></svg>Watch</button>
+          </div>
+        </div>
+
+        <div class="process-row">
+          <div class="process-info"><div class="status-dot status-live"></div><div><div class="process-name">Reimbursement Form &mdash; How to Fill</div><div class="process-label">Step-by-step walkthrough of the reimbursement submission process</div></div></div>
+          <div class="process-pc">Operations Lead</div>
+          <div class="process-badges">
+            <button class="badge badge-youtube" data-video="8xFmZQTLvRc"><svg viewBox="0 0 16 16" fill="none"><path d="M14.85 4.4a1.78 1.78 0 0 0-1.25-1.26C12.5 2.85 8 2.85 8 2.85s-4.5 0-5.6.3A1.78 1.78 0 0 0 1.15 4.4C.85 5.5.85 8 .85 8s0 2.5.3 3.6a1.78 1.78 0 0 0 1.25 1.26c1.1.29 5.6.29 5.6.29s4.5 0 5.6-.3a1.78 1.78 0 0 0 1.25-1.25c.3-1.1.3-3.6.3-3.6s0-2.5-.3-3.6z" fill="#FF0000"/><path d="M6.5 10.15 10.25 8 6.5 5.85v4.3z" fill="#fff"/></svg>Watch</button>
+          </div>
+        </div>
+
+        <div class="process-row">
+          <div class="process-info"><div class="status-dot status-planned"></div><div><div class="process-name">More videos coming</div><div class="process-label">Department-wise training videos being added progressively</div></div></div>
+          <div class="process-pc"></div>
+          <div class="process-badges"></div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- COMMITMENTS -->
+<section class="commitments">
+  <div class="commitments-inner">
+    <div class="commitments-label">What Every Project Guarantees</div>
+    <div class="commitments-grid">
+      <div class="commitment-item">
+        <span class="commitment-num">01</span>
+        <span class="commitment-title">Made to Order. Always.</span>
+        <div class="commitment-desc">Nothing is built until your brief is locked. No inventory, no off-the-shelf. Every piece exists for one space &mdash; yours.</div>
+      </div>
+      <div class="commitment-item">
+        <span class="commitment-num">02</span>
+        <span class="commitment-title">6&ndash;10 Week Delivery</span>
+        <div class="commitment-desc">Set at order confirmation. Tracked by system. Delivered with the same hands that built it &mdash; our team, your home, anywhere in India.</div>
+      </div>
+      <div class="commitment-item">
+        <span class="commitment-num">03</span>
+        <span class="commitment-title">100% Branded Materials</span>
+        <div class="commitment-desc">Blum hardware. Branded ply. Verified foam. Every material in your piece is named in the quote. No surprises, no substitutions.</div>
+      </div>
+      <div class="commitment-item">
+        <span class="commitment-num">04</span>
+        <span class="commitment-title">Transparent Pricing</span>
+        <div class="commitment-desc">Itemised quotes showing base rates for every material. You know exactly what you are paying for &mdash; every line, every time.</div>
+      </div>
+      <div class="commitment-item">
+        <span class="commitment-num">05</span>
+        <span class="commitment-title">Two-Stage QC</span>
+        <div class="commitment-desc">Internal inspection at the workshop. Client walkthrough before dispatch. Nothing moves without both sign-offs.</div>
+      </div>
+      <div class="commitment-item">
+        <span class="commitment-num">06</span>
+        <span class="commitment-title">Architect-Led Perspective</span>
+        <div class="commitment-desc">Furniture designed through the lens of proportion, space, and how you live &mdash; not just aesthetics. This is the Villaro difference.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <img class="footer-logo" src="https://drive.google.com/thumbnail?id=1IpRF7I5pudBJAASXnIE-HAEUqnAgnO1h&sz=w400" alt="Villaro" onerror="this.onerror=null;this.src='https://drive.google.com/uc?export=view&id=1IpRF7I5pudBJAASXnIE-HAEUqnAgnO1h';">
+  <div class="footer-details">
+    <div>Experience Centre &nbsp;&middot;&nbsp; Ghitorni, New Delhi</div>
+    <div><a href="https://villaro.in" target="_blank">villaro.in</a></div>
+    <div style="margin-top:1.8rem;font-size:0.48rem;opacity:0.5;letter-spacing:0.15em">VILLARO OPERATING SYSTEM &nbsp;&middot;&nbsp; RESTRICTED ACCESS</div>
+  </div>
+</footer>
+
+<!-- VIDEO MODAL -->
+<div class="video-modal" id="videoModal" role="dialog" aria-modal="true" aria-label="Video player">
+  <div class="video-modal-content">
+    <button class="video-modal-close" id="videoModalClose" aria-label="Close video">&times;</button>
+    <iframe id="videoModalFrame" src="" title="Training Video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+
+  document.querySelectorAll('[data-action="toggle"]').forEach(function(header) {
+    header.addEventListener('click', function() {
+      var block = header.closest('.dept-block');
+      if (block) block.classList.toggle('open');
+    });
+  });
+
+  document.querySelectorAll('[data-dept]').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var id = btn.getAttribute('data-dept');
+      var el = document.getElementById(id);
+      if (!el) return;
+      var top = el.getBoundingClientRect().top + window.scrollY - 80;
+      window.scrollTo({ top: top, behavior: 'smooth' });
+      setTimeout(function() {
+        if (!el.classList.contains('open')) {
+          var hdr = el.querySelector('[data-action="toggle"]');
+          if (hdr) hdr.click();
+        }
+      }, 500);
+    });
+  });
+
+  // Video Modal — YouTube embed
+  var modal = document.getElementById('videoModal');
+  var frame = document.getElementById('videoModalFrame');
+  var closeBtn = document.getElementById('videoModalClose');
+
+  function openVideo(videoId) {
+    frame.src = 'https://www.youtube.com/embed/' + videoId + '?autoplay=1&rel=0&modestbranding=1';
+    modal.classList.add('active');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeVideo() {
+    frame.src = '';
+    modal.classList.remove('active');
+    document.body.style.overflow = '';
+  }
+
+  document.querySelectorAll('.badge-youtube').forEach(function(btn) {
+    btn.addEventListener('click', function(e) {
+      e.preventDefault();
+      var vid = btn.getAttribute('data-video');
+      if (vid) openVideo(vid);
+    });
+  });
+
+  closeBtn.addEventListener('click', closeVideo);
+  modal.addEventListener('click', function(e) {
+    if (e.target === modal) closeVideo();
+  });
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape' && modal.classList.contains('active')) closeVideo();
+  });
+
+  var observer = new IntersectionObserver(function(entries) {
+    entries.forEach(function(entry) {
+      if (entry.isIntersecting) {
+        entry.target.style.opacity = '1';
+        entry.target.style.transform = 'translateY(0)';
+      }
+    });
+  }, { threshold: 0.05 });
+
+  document.querySelectorAll('.dept-block, .commitment-item, .journey-step').forEach(function(el, i) {
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(18px)';
+    el.style.transition = 'opacity 0.65s ease ' + (i * 0.06) + 's, transform 0.65s ease ' + (i * 0.06) + 's';
+    observer.observe(el);
+  });
+
+});
+</script>
+</body>
+</html>
